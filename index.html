@@ -1,0 +1,26 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><title>Takt-Rechner V22</title><style>body{font-family:-apple-system,sans-serif;background:#f2f2f7;margin:0}main{max-width:540px;margin:auto;padding:20px}.c{background:white;padding:18px;border-radius:18px;margin:12px 0}label{display:block;font-weight:bold;margin-top:12px}select,input,button{width:100%;padding:13px;font-size:17px;margin-top:5px;box-sizing:border-box;border-radius:10px;border:1px solid #bbb}button{background:#007aff;color:white;font-weight:bold;border:0;margin-top:18px}.big{font-size:27px;font-weight:bold}.small{color:#666;font-size:14px}input[type=time]{min-width:0;max-width:100%} [hidden]{display:none!important}</style><meta name="apple-mobile-web-app-capable" content="yes"></head><body><main><h1>⏱️ Takt-Rechner</h1><div class="c">
+<label>Schicht</label><select id="shift" onchange="preset()"><option value="460">Früh 1 · 05:30–13:50</option><option value="400">Früh 2 · 06:30–13:50</option><option value="470">Spät 1 · 14:00–22:30</option><option value="455">Spät 2 · 14:00–22:15</option></select>
+<label for="startMode">Berechnung ab</label><select id="startMode" onchange="applyMode()"><option value="standard">Schichtbeginn (Standard)</option><option value="custom">Bestimmte Uhrzeit</option></select><div id="beginBox" hidden><label for="begin">Beginn</label><input id="begin" type="time" value="05:30"></div>
+<label for="endMode">Berechnung bis</label><select id="endMode" onchange="applyMode()"><option value="standard">Schichtende (Standard)</option><option value="custom">Bestimmte Uhrzeit</option></select><div id="endBox" hidden><label for="end">Ende</label><input id="end" type="time" value="13:50"></div><label>Taktgruppe</label><select id="group" onchange="takts()"><option>0,1,2,3</option><option>1,2,3</option><option selected>4,5,6</option><option>7,8,9</option><option>10,11,12</option></select>
+<label>Start-Takt</label><select id="takt"></select>
+<label>Restzeit bis zum nächsten Takt (Min.)</label><input id="rest" type="number" min="1" max="70" value="30">
+<div class="small">Taktzeit: 70 Minuten</div>
+<label>Bandstillstand / Verzögerung (Min.)</label><input id="delay" type="number" min="0" value="0">
+<button onclick="calc()">Berechnen</button></div><div class="c" id="out">Werte eingeben und Berechnen drücken.</div>
+<div class="c small"><b>Taktzeit: 70 Minuten</b><br>Die gewählte Schicht bestimmt die Pausen, auch bei individuellen Zeiten.<br>Frühpausen: 09:15–09:45 und 11:50–12:00<br>Spätpausen: 18:00–18:30 und 20:20–20:30</div>
+<script>
+function ar(){return group.value.split(",").map(Number)}
+function takts(){takt.innerHTML="";ar().forEach(x=>takt.add(new Option("Takt "+x,x)))}
+function nx(t,a){return a[(a.indexOf(t)+1)%a.length]}
+const $=id=>document.getElementById(id);
+const presets={'460':['05:30','13:50'],'400':['06:30','13:50'],'470':['14:00','22:30'],'455':['14:00','22:15']};
+function applyMode(){let [a,b]=presets[shift.value];let start=$('startMode').value==='custom',end=$('endMode').value==='custom';$('beginBox').hidden=!start;$('endBox').hidden=!end;$('begin').disabled=!start;$('end').disabled=!end;if(!start)$('begin').value=a;if(!end)$('end').value=b;save();}
+function preset(){[ $('begin').value,$('end').value ]=presets[shift.value];applyMode();}
+function mins(v){if(!v)return NaN;let [h,m]=v.split(':').map(Number);return h*60+m}
+function net(a,b){let pauses=+shift.value===460||+shift.value===400?[[555,585],[710,720]]:[[1080,1110],[1220,1230]];return b-a-pauses.reduce((sum,[x,y])=>sum+Math.max(0,Math.min(b,y)-Math.max(a,x)),0)}
+function state(m){let a=ar(),t=+takt.value,r=+rest.value,done=0;while(m>=r){m-=r;done++;t=nx(t,a);r=70}return {t,r:r-m,done}}
+function show(x){return 'Takt <span class="big">'+x.t+'</span><br>Restzeit: <span class="big">'+x.r+' Minuten</span><br>Beendete Takte: '+x.done}
+function calc(){let a=mins($('begin').value),b=mins($('end').value),r=+rest.value,d=+delay.value;if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||!Number.isInteger(r)||r<1||r>70||!Number.isInteger(d)||d<0||d>net(a,b)){out.textContent='Bitte gültige Berechnungszeiten und Werte eingeben.';return}let n=net(a,b);out.innerHTML='<b>Berechnung von '+$('begin').value+' bis '+$('end').value+'</b><br>'+show(state(n-d))+'<br>Nettoarbeitszeit: '+n+' Min.<br>Bandstillstand: '+d+' Min.';save()}
+takts();const ids=['shift','group','takt','rest','delay','begin','end','startMode','endMode'];function save(){try{localStorage.setItem('takt70v19',JSON.stringify(Object.fromEntries(ids.map(k=>[k,$(k).value]))))}catch(e){}}
+try{let saved=JSON.parse(localStorage.getItem('takt70v19')||'{}');for(const id of ids){if(saved[id]!=null){$(id).value=saved[id];if(id==='group')takts()}}}catch(e){};applyMode();ids.forEach(id=>$(id).addEventListener('change',save));
+</script></main><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(console.error);}</script></body></html>
